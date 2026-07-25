@@ -36,7 +36,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(type) (rate(deepresearch_security_pii_masked_total_total[5m]))",
+          "expr": "sum by(type) (rate(deepresearch_security_pii_masked_total[5m]))",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -52,7 +52,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_security_pii_masked_total_total[24h]))",
+          "expr": "sum(increase(deepresearch_security_pii_masked_total[24h]))",
           "refId": "A"
         }
       ]
@@ -70,7 +70,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(type) (increase(deepresearch_security_pii_masked_total_total[24h]))",
+          "expr": "sum by(type) (increase(deepresearch_security_pii_masked_total[24h]))",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -89,7 +89,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(pattern) (rate(deepresearch_security_injection_detected_total_total[5m]))",
+          "expr": "sum by(pattern) (rate(deepresearch_security_injection_detected_total[5m]))",
           "legendFormat": "{{pattern}}",
           "refId": "A"
         }
@@ -108,7 +108,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_security_injection_detected_total_total[24h]))",
+          "expr": "sum(increase(deepresearch_security_injection_detected_total[24h]))",
           "refId": "A"
         }
       ]
@@ -126,7 +126,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(pattern) (increase(deepresearch_security_injection_detected_total_total[24h]))",
+          "expr": "sum by(pattern) (increase(deepresearch_security_injection_detected_total[24h]))",
           "legendFormat": "{{pattern}}",
           "refId": "A"
         }
@@ -229,7 +229,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(from, to) (rate(deepresearch_search_fallback_total_total[5m]))",
+          "expr": "sum by(from, to) (rate(deepresearch_search_fallback_total[5m]))",
           "legendFormat": "{{from}} → {{to}}",
           "refId": "A"
         }

@@ -72,8 +72,9 @@ services:
   # ===========================================================================
 
   # ---------- Jaeger: 分布式追踪 UI ----------
+  # 注意：固定 1.58 版本，latest (v2.x) 的 OTLP 配置方式不同
   jaeger:
-    image: jaegertracing/all-in-one:latest
+    image: jaegertracing/all-in-one:1.58
     container_name: deepresearch-jaeger
     ports:
       - "127.0.0.1:16686:16686"  # Jaeger UI

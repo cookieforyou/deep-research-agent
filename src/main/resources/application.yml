@@ -359,6 +359,7 @@ management:
         http.server.requests: true
         deepresearch.llm.latency: true
         deepresearch.search.latency: true
+        deepresearch.workflow.node.duration: true
       slo:
         http.server.requests: 100ms,500ms,1s,2s,5s
         deepresearch.llm.latency: 1s,3s,5s,10s,30s

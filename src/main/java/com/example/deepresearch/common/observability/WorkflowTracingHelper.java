@@ -143,12 +143,17 @@ public class WorkflowTracingHelper {
 
     // ======================== Metrics ========================
 
+    /** Prometheus Timer 标签黑名单：高基数 key（如 sessionId）不应作为 Metric tag */
+    private static final java.util.Set<String> METRIC_TAG_BLOCKLIST = java.util.Set.of("sessionId");
+
     private void recordTimer(String name, Map<String, String> tags, long durationMs) {
         Timer.Builder builder = Timer.builder("deepresearch.workflow.node.duration")
             .tag("node", name);
         if (tags != null) {
             for (var entry : tags.entrySet()) {
-                builder = builder.tag(entry.getKey(), entry.getValue());
+                if (!METRIC_TAG_BLOCKLIST.contains(entry.getKey())) {
+                    builder = builder.tag(entry.getKey(), entry.getValue());
+                }
             }
         }
         builder.register(meterRegistry).record(durationMs, TimeUnit.MILLISECONDS);
