@@ -36,7 +36,7 @@
       },
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{area=\"heap\", id=~\"G1 Eden Space|G1 Survivor Space|G1 Old Gen\"}",
+          "expr": "jvm_memory_used_bytes{area=\"heap\"}",
           "legendFormat": "{{id}} — used",
           "refId": "A"
         },

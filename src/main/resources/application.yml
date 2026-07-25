@@ -362,6 +362,10 @@ management:
       slo:
         http.server.requests: 100ms,500ms,1s,2s,5s
         deepresearch.llm.latency: 1s,3s,5s,10s,30s
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}
+      transport: http
   tracing:
     sampling:
       probability: ${OTEL_TRACING_SAMPLING:1.0}
