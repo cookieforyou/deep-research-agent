@@ -206,6 +206,13 @@
             <artifactId>opentelemetry-exporter-otlp</artifactId>
         </dependency>
 
+        <!-- OpenTelemetry SDK AutoConfiguration — 从环境变量初始化 OTLP Tracing -->
+        <!-- Spring Boot 4.1 移除了内置的 OTLP Tracing 自动配置，需要此模块 + 手动 Bean -->
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-extension-autoconfigure</artifactId>
+        </dependency>
+
         <!-- ======================== 工具库 ======================== -->
 
         <!-- JWT: JSON Web Token 认证（jjwt 0.12.x） -->
