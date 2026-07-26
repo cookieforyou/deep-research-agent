@@ -27,7 +27,7 @@
 | Prometheus | v3.3.0 | 指标采集 + 告警 |
 | Grafana | 11.6.0 | 可视化仪表盘 |
 | OpenTelemetry | Collector 0.123.0 | Metrics/Traces 导出 |
-| Jaeger | 1.67.0 | 分布式追踪 UI |
+| Jaeger | 1.58 | 分布式追踪 UI（OTLP gRPC） |
 | Resilience4j | 2.3.0 | 熔断/重试 + Micrometer 集成 |
 | Maven | - | 构建工具 |
 | Next.js | 15 | 前端框架 (App Router) |
@@ -111,7 +111,7 @@ src/main/java/com/example/deepresearch/
 │   ├── DynamicPromptService.java               # Prompt 动态管理（DB优先→缓存→classpath兜底，1min TTL）
 │   └── ProgressEventPublisher.java             # SSE 事件发布
 └── common/                                     # 公共组件
-    ├── config/                                 # Spring 配置（App, DeepResearch, Jackson, VirtualThread, WebFlux, HttpClient, Observability）
+    ├── config/                                 # Spring 配置（App, DeepResearch, Jackson, VirtualThread, WebFlux, HttpClient, OpenTelemetry, Observability）
     ├── constant/AgentType.java                 # Agent 枚举（8 个 Agent + modelTier）
     ├── exception/                              # 全局异常处理（GlobalExceptionHandler, ResearchException）
     ├── model/                                  # 领域模型 — Java Records（AnalysisResult, EvalResult, Evidence, Finding, PlanResult, SearchPlan, SearchResult, WriteResult, AuditFlag）
@@ -123,44 +123,30 @@ src/main/java/com/example/deepresearch/
         ├── BusinessMetrics.java                # 业务指标集中注册（搜索/缓存/安全/工作流）
         └── WorkflowTracingHelper.java          # 工作流节点 Tracing（Span + MDC traceId）
 
-observability/                                  # 可观测性基础设施（Docker Compose 一键部署）
-├── docker-compose.yml                          # Prometheus + Grafana + OTel Collector + Jaeger
+observability/                                  # 可观测性基础设施配置文件
+├── docker-compose.yml                          # 独立部署脚本（仅观测栈，不含应用）
 ├── prometheus/
-│   ├── prometheus.yml                          # 双源抓取（App 直连 /actuator/prometheus + OTel Collector）
+│   ├── prometheus.yml                          # 双源抓取（App 直连 /actuator/prometheus + OTel Collector :8889）
 │   └── rules/deepresearch-alerts.yml           # 11 条告警规则
 ├── grafana/
 │   ├── datasources/datasource.yml              # Prometheus 数据源自动配置
-│   └── dashboards/                             # 4 个仪表盘 JSON（46 面板，含 Spring AI 内置指标）
+│   └── dashboards/                             # 4 个仪表盘 JSON（46 面板）
 │       ├── llm-overview.json                   # LLM Token/成本/延迟 + Spring AI ChatClient 调用速率
 │       ├── workflow-performance.json           # 工作流/搜索/缓存 + 工具调用/向量检索耗时
 │       ├── security-monitoring.json            # PII/注入/CB/Eval + 搜索降级趋势
 │       └── system-resources.json               # JVM/GC/HTTP/CPU/线程
 └── otel-collector/otelcol-config.yml           # OTLP → Traces→Jaeger, Metrics→Prometheus
 
-src/main/resources/
-├── application.yml                             # 主配置（DeepSeek/OpenAI/Embedding/MCP/安全/缓存/降级/可观测性）
-└── prompts/                                    # 9 个 Prompt 模板（.st，DynamicPromptService 数据库优先加载）
-    ├── intent-router.st
-    ├── planner.st
-    ├── web-scout.st                            # @Tool 模式（只引用 sourceId，不复述内容）
-    ├── local-scout.st                          # @Tool 模式（只引用 sourceId，不复述内容）
-    ├── analyst.st
-    ├── writer.st
-    ├── direct-answer.st
-    ├── eval.st
-    └── preference-extractor.st                 # 偏好提取（受限 6 key，保守增量输出）
-
 docs/
-├── spring-ai-2-0/                              # Spring AI 2.0 参考文档（6 个）
-│   ├── introduction/                           # 介绍 + 深度分析 + 全景分析
-│   └── practices/                              # 企业级落地最佳实践
-├── optimization/                               # 优化记录
-│   ├── Spring AI 2.0 项目适配优化清单.md       # 16 项优化分析
-│   ├── Spring AI 2.0 项目优化实施方案与更新记录.md  # 8 轮实施记录 + 最终合规状态（38/38 ✅）
-│   └── sql/init_prompt_templates.sql           # Prompt 模板 DB 初始化（9 模板，ON CONFLICT 可重复执行）
-└── day0/
-    ├── 可观测性功能开发实现报告.md
-    └── 需求分析与技术实现报告.md
+├── day0/
+│   ├── 可观测性功能开发实现报告.md
+│   └── 需求分析与技术实现报告.md
+├── day1/
+│   ├── 可观测性功能现状分析报告.md
+│   └── 可观测性栈使用指南.md                   # Prometheus/Grafana/Jaeger/OTel 完整运维指南
+├── optimization/                               # Spring AI 2.0 项目适配优化
+└── sql/
+    └── init_prompt_templates.sql               # 初始化 Prompt 模板
 ```
 
 ### 前端项目结构
@@ -374,90 +360,30 @@ cd observability && docker compose up -d
 | 10 | `ToolCallFailureRateHigh` | warning | @Tool 失败率 > 30% |
 | 11 | `ChatClientErrorRateHigh` | warning | ChatClient 非成功状态 > 10% |
 
-## 已知问题与修复记录
+## 运维备忘
 
-| 问题 | 状态 | 修复日期 |
-|:---|:---|:---|
-| `chunkText()` 死循环（末尾文本 < overlap 时 start 不前进） | ✅ 已修复 | 2026-07-07 |
-| Milvus score `Float→Double` ClassCastException | ✅ 已修复 | 2026-07-07 |
-| `PlannerAgent` 漏掉 `{{current_time}}` 替换 | ✅ 已修复 | 2026-07-07 |
-| `LocalScoutAgent.milvusLikelyEmpty` 单例状态泄漏 | ✅ 已修复 | 2026-07-07 |
-| `VectorStoreService` 批量 embedding API 兼容问题 | ✅ 改为逐个嵌入 | 2026-07-07 |
-| Bocha 并发 6 过高导致 50% 重试 | ✅ 降为 Semaphore(4) | 2026-07-07 |
-| `LocalScoutAgent` 串行执行性能差 | ✅ 改为全并行 | 2026-07-08 |
-| 语义缓存在 `startResearch` 中集成 + Milvus schema 扩展 (session_id/query/chunk_index) | ✅ 已完成 | 2026-07-08 |
-| 模型降级策略 (Pro→Flash) | ✅ 已完成 — ModelFallbackService + CircuitBreaker | 2026-07-08 |
-| 搜索熔断+备用引擎 (Bocha→Tavily) | ✅ 已完成 — ResilientSearchTool + FallbackSearchTool(Tavily) | 2026-07-08 |
-| LLM 评估 (EvalAgent) | ✅ 已完成 — Flash T=0.05 异步评估，5维度评分+滑动窗口告警 | 2026-07-09 |
-| WriterAgent `usedCitations` NPE | ✅ 已修复 — LLM JSON 缺少字段时 null-safe 兜底 | 2026-07-09 |
-| EvalAgent LLM 返回空内容 | ✅ 已修复 — 报告截断4000字+sourceIndex截断+T=0.05 | 2026-07-09 |
-| PII 脱敏（可逆标记化） | ✅ 已完成 — PiiMaskingService + PiiMaskingAdvisor (Spring AI BaseAdvisor) | 2026-07-09 |
-| Prompt 注入防护（规则引擎） | ✅ 已完成 — PromptInjectionChecker 复合评分 + Controller 前置拦截 | 2026-07-09 |
-| System/User 消息分离 | ✅ 已完成 — 全部 7个 Agent + directAnswer 节点架构级防护 | 2026-07-09 |
-| CHINESE_OUTPUT_SYSTEM_PATTERN 回溯缺陷 | ✅ 已修复 — `.{0,15}?` 替代嵌套交替，消除 Java regex 回溯bug | 2026-07-09 |
-| 可观测性 Phase 1-3（Metrics + Tracing + Token 监控） | ✅ 已完成 — Prometheus + TokenTrackingAdvisor + WorkflowTracingHelper + BusinessMetrics | 2026-07-09 |
-| PII 搜索结果误匹配（~27次/run） | ✅ 已修复 — 数学校验 (GB 11643 + Luhn) + skipPiiMask 外部数据跳过 | 2026-07-09 |
-| Planner JSON 解析失败（LLM 尾逗号） | ✅ 已修复 — JsonParseUtils.repairCommonJsonIssues() 二次解析 | 2026-07-09 |
-| 可观测性 Phase 4（Grafana + Docker Compose + 告警） | ✅ 已完成 — 4 仪表盘 46 面板 + 11 告警规则 + OTel Collector + Jaeger | 2026-07-10 |
-| 搜索/PII/工作流 Metrics 未接入（BusinessMetrics 定义但遗漏调用） | ✅ 已修复 — ResilientSearchTool + PiiMaskingService + ResearchOrchestratorService 均已接入 | 2026-07-10 |
-| `AtomicDouble` 编译错误 (Java 21 不存在) | ✅ 已修复 — 改用 `AtomicReference<Double>` | 2026-07-10 |
-| WebScout JSON 解析失败（LLM 遗漏 value 双引号 — 中文括号 `【】` 所致） | ✅ 已修复 — `UNQUOTED_STRING_VALUE` 正则自动补全 | 2026-07-10 |
-| WebScout JSON 解析失败（LLM 输出截断 — token 限制导致数组/字符串未闭合） | ✅ 已修复 — `closeUnclosedBrackets()` 栈逆序闭合括号+字符串 | 2026-07-10 |
-| **Spring AI 2.0 全面对齐优化**（4轮16项） | ✅ 已完成 | 2026-07-12 |
-| —— 配置扁平化 + 代码清理 + `.entity()` 替换 + 文档处理标准化 | ✅ 已完成 — Round 1 | 2026-07-12 |
-| —— VectorStore/ChatMemory 适配 + Advisor 链 + Token预算 + 输出护栏 | ✅ 已完成 — Round 2 | 2026-07-12 |
-| —— `@Tool` 注解 SearchTools + Scout Agent 重构 | ✅ 已完成 — Round 3 | 2026-07-12 |
-| —— 高级RAG + Prompt动态管理 + HITL预留 + Eval测试集 | ✅ 已完成 — Round 4 | 2026-07-12 |
-| **后续修复 P0-P3** | ✅ 已完成 | 2026-07-13 |
-| —— P0: web-scout.st / local-scout.st 适配 @Tool 模式 + SQL 同步 | ✅ 已修复 | 2026-07-13 |
-| —— P1: 全部 Agent 迁移到 DynamicPromptService（删 ~120 行） | ✅ 已修复 | 2026-07-13 |
-| —— P2: AgentBundle 升级为 5 个 Advisor 全企业级链 | ✅ 已修复 | 2026-07-13 |
-| —— P3: Grafana/Prometheus 补充 Spring AI 内置指标（46面板+11告警） | ✅ 已修复 | 2026-07-13 |
-| `.tools(searchTools)` 重复注册导致 IllegalStateException | ✅ 已修复 — 移除 Agent 中重复调用，工具由 defaultTools 统一注册 | 2026-07-13 |
-| **零证据空转事故修复**（P0/P1，见 logs 2026-07-15 session 003e41fb） | ✅ 已完成 | 2026-07-15 |
-| —— P0: WebScout JSON 解析失败（字符串值内未转义 ASCII 引号，如 `"从"信创"迈向"`） | ✅ 已修复 — JsonParseUtils `escapeInnerQuotesInStringValues()` 按行转义 + 单测覆盖 | 2026-07-15 |
-| —— P0: Scout `.entity()` 失败后重打完整 LLM+搜索（成本/延迟翻倍且复现失败） | ✅ 已修复 — 改为 `.content()` 单次调用 + 同一份文本上 safeParse 修复 | 2026-07-15 |
-| —— P1: 零证据仍写报告且状态 COMPLETED（静默质量事故） | ✅ 已修复 — 零证据熔断：SSE 警告 + 报告头免责声明 + status=DEGRADED + 跳过语义缓存索引 | 2026-07-15 |
-| —— P1: Eval 零引用却给 citationAccuracy 满分 | ✅ 已修复 — sourceIndex 为空时代码级强制 1.0 分并重算 overallScore | 2026-07-15 |
-| 租户/用户身份取自请求体可被伪造 | ✅ 已修复 — Controller 以 JWT claims (sub/tenant_id) 为准，请求体仅兼容回退，不一致记 SECURITY 日志 | 2026-07-15 |
-| `user_profile.preferences` 恒为 `{}`（无写入路径） | ✅ 已完成 — 新增 PreferenceExtractorAgent (Flash T=0.1) 研究后异步提取 + 代码级 merge 写入 | 2026-07-15 |
-| **@Tool 层证据收集重构**（根治 LLM 复述 JSON 脆弱性） | ✅ 已完成 — SearchTools ThreadLocal 收集器分配 sourceId 并保存原文；Scout LLM 只输出 selections(sourceId+score+rank)；Evidence 由 Java 组装；LLM 输出不可用时降级采用收集结果（EvidenceScorer 规则评分），零证据空转结构上不可能再发生 | 2026-07-15 |
-| **Casdoor JWT 适配** | ✅ 已完成 — Casdoor `sub`=UUID 不可读、无 tenant_id claim；`resolveUserId()` 组合 owner/name，`resolveTenantId()` 回退 owner（组织即租户）。测试用 password grant（username 传裸用户名，组织由 Application 决定），client credentials 是 M2M 无用户上下文 | 2026-07-16 |
-| Scout `Selection` record 反序列化 sourceId 恒为 null（LLM 输出正确但被丢弃） | ✅ 已修复 — 全局 ObjectMapper 为 SNAKE_CASE（JacksonConfig），新 record 漏加 `@JsonNaming(LowerCamelCaseStrategy)` 导致驼峰 key 被静默忽略；曾误判为"DB 模板未更新" | 2026-07-16 |
-| PreferenceExtractor 输出恒为空（completion=512 打满 maxTokens） | ✅ 已修复 — 模型先输出分析文字耗尽配额，maxTokens 512→2048 | 2026-07-16 |
-| 报告引用无 URL（正文 `[WEB12]` 裸标记 + 参考资料列表只有编号） | ✅ 已修复 — CitationValidator 正则适配新版 sourceId（兼容旧格式）；`linkifyBodyCitations()` 正文标记→可点击链接；`appendReferenceList()` 改用 evidencePool 渲染标题+URL+domain；writer/analyst prompt 引用示例同步 | 2026-07-16 |
-| Milvus 语义索引污染（参考资料链接列表占近半 chunks + 正文引用长 URL 稀释向量） | ✅ 已修复 — `SemanticMemoryService.stripForIndexing()` 分块前剥离参考资料章节 + `[[WEBx]](url)` 还原裸标记；仅影响向量化文本，PG 保留完整报告 | 2026-07-16 |
-| Writer Pro 调用在 ~120s 被掐断触发 Pro→Flash 降级（两次复现，报告质量下降） | ✅ 已修复 — 根因是 HttpClientTimeoutConfig readTimeout=120s，Pro 写 2000+ 字实测 100~130s；调整为 180s | 2026-07-16 |
-| `SearchTools.storedTenantId` 单例 volatile 字段跨租户泄漏风险（并发会话互相覆盖，A 会话可检索到 B 租户文档） | ✅ 已修复 — 删除该字段，tenantId 折叠进 ThreadLocal EvidenceCollector（`beginCollection(prefix, tenantId)`），与工具回调同线程执行、按会话天然隔离 | 2026-07-16 |
-| **单例共享状态全面排查**（storedTenantId 同类问题） | ✅ 已完成 | 2026-07-17 |
-| —— P0: PII Vault 单例全局 → 跨租户 PII 泄漏向量（B 会话响应出现 `<PHONE_0>` 字面量即可还原 A 的手机号）+ 无界增长 | ✅ 已修复 — Vault 降为请求级作用域（`PiiMaskingService.PiiVault`，Advisor before 创建 → context 传递 → after 还原后丢弃），令牌仅本次调用可还原；PiiVaultIsolationTest 覆盖 | 2026-07-17 |
-| —— P1: TenantContext 从不 clear() + converter 在池化 netty 线程上 set（残留跨请求） | ✅ 已修复 — 移除 converter 的 TenantContext 写入，业务侧由工作流虚拟线程 restoreContext 显式设置（一次性线程无残留） | 2026-07-17 |
-| —— Agent 构造器缓存 Prompt 导致 DB 热更新失效（改模板必须重启，与热更新声明矛盾） | ✅ 已修复 — 8 个 Agent 改为每次调用时 `getTemplateContent()`（内置 1min TTL 缓存，开销可忽略） | 2026-07-17 |
-| —— P2: evalScoreGauge 全局单值多租户混写 + TokenUsageTracker 失败会话统计残留 | ✅ 已修复 — Gauge 迁移到 `BusinessMetrics.recordEvalScore(tenantId, score)` 按租户 tag 隔离（指标名不变，兼容告警规则）；clearSession 挪到 finally 统一清理 | 2026-07-17 |
-| **direct_answer 绕过企业级 Advisor 链**（现场 build ChatClient 只挂 TokenTracking → 用户 PII 原文直发 DeepSeek API、无限流/护栏/审计，PII 端到端测试暴露） | ✅ 已修复 — 新增 `directAnswerClient` Bean（AgentBundle 全链），workflow 节点改为注入使用 | 2026-07-17 |
-| direct 会话污染持久化数据与评估指标（words=0 空 research_history、"帮我记电话"类 query 进 interests、空报告跑 Eval 判 1.0 分写入租户 gauge 误触发 EvalScoreLow） | ✅ 已修复 — `persistResearchMemory` 开头按 intent 整体拦截：direct 会话仅将回答写入短期记忆（对话上下文），不产生 PG/Milvus/Eval/画像记录 | 2026-07-17 |
-| **PII 三段论端到端验证闭环** | ✅ 已验证 — (1) 出境脱敏+还原：direct 请求日志见"标记化完成"+"还原完成"，DeepSeek 只见 `<PHONE_0>`；(2) 跨请求不可还原：注入 `<PHONE_0>` 字面量保持原样；(3) 内部存储保留原文：Redis 短期记忆为原文，再注入 prompt 时经 Advisor 二次脱敏 | 2026-07-17 |
-
-### Milvus 集合 Schema Migration 注意
-语义缓存功能需要 `session_id`、`query`、`chunk_index` 三个字段。如果 Milvus 集合是 2026-07-08 之前创建的，需重建：
+### Docker Compose 部署
 ```bash
-# Milvus CLI 或 Python SDK:
-# Collection("deep_research_kb").drop()
-# 重启应用自动创建新版 schema（11 个字段含 3 个新字段）
+# 完整栈（应用 + 可观测性），在项目根目录
+docker compose up -d
+
+# Grafana: http://<ecs-ip>:3333
+# Jaeger:  http://<ecs-ip>:16686
+# Prometheus: http://<ecs-ip>:9090
 ```
+> 可观测性组件也可独立启动：`cd observability && docker compose up -d`
 
-### Prompt 模板 SQL 重跑注意（2026-07-15）
-工具层证据收集重构改变了 `web-scout` / `local-scout` 的输出格式（evidences → selections），并新增 `preference-extractor` 模板。**必须重跑 `docs/optimization/sql/init_prompt_templates.sql`**，否则 DB 优先加载会继续使用旧模板（新代码解析不出 selections 时会走收集结果兜底，不丢证据，但失去 LLM 相关性筛选）。
+### Jaeger 版本
+生产环境固定使用 `jaegertracing/all-in-one:1.58`。`latest` (v1.76+) 中 `COLLECTOR_OTLP_ENABLED=true` 环境变量行为有变化，OTLP gRPC receiver 可能不启动。
 
-### 历史脏数据注意（2026-07-15）
-session `003e41fb`（零证据空转事故）的报告在熔断机制上线前已写入 Milvus 语义缓存（5 chunks）+ PG research_history。建议删除 Milvus 中 `session_id == "003e41fb"` 的记录及 PG 对应行，防止相似查询命中缓存返回无证据报告。
-另：2026-07-16 stripForIndexing 上线前索引的报告 chunks（session `a3162bf8` 及更早）含参考资料链接列表，如在意检索质量可一并清理。
+### OTLP 协议
+`.env.docker` 中设置 `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`，统一使用 HTTP/protobuf 协议发送到 OTel Collector :4318。Spring Boot 4.1 无内置 OTLP Tracing 自动配置，由 `OpenTelemetryConfig.java` 手动构建导出管道。
 
-### 已知遗留问题（待处理）
-| 问题 | 说明 |
-|:---|:---|
-| `localSearch` 未隔离 `doc_type` | `SearchTools.localSearch` 检索时 `extraFilter=null`，会把 `research_history`（历史研报 chunks）当作知识库文档召回，造成自我引用。目前知识库为空未暴露；知识库启用前必须加 `doc_type != "research_history"` 过滤（2026-07-15 用户决定暂缓） |
-| Writer 字数偶尔不足 1500 | 主要发生在 Pro→Flash 降级时；Pro 超时修复（180s）后应显著减少，持续观察 |
+### Milvus 集合 Schema
+`session_id`、`query`、`chunk_index` 三个字段为语义缓存所需。如果是 2026-07-08 之前创建的集合需重建。
+
+### Prompt 模板初始化
+首次部署或模板结构变更后需重跑 `docs/optimization/sql/init_prompt_templates.sql`（`ON CONFLICT` 可重复执行）。
 
 ## 常见任务
 
@@ -516,7 +442,7 @@ session `003e41fb`（零证据空转事故）的报告在熔断机制上线前�
 ```bash
 cd observability && docker compose up -d
 # Prometheus: http://localhost:9090
-# Grafana:    http://localhost:3000 (admin/admin)
+# Grafana:    http://localhost:3000
 # Jaeger:     http://localhost:16686
 # 启用 OTLP 导出: OTEL_METRICS_ENABLED=true mvn spring-boot:run
 ```

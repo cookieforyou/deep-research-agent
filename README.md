@@ -162,14 +162,17 @@ curl -X POST http://localhost:8080/api/research \
 ### 4. 启动可观测性栈（可选）
 
 ```bash
+# 在主 docker-compose.yml 中已集成，一键启动
+docker compose up -d
+
+# 或单独启动观测栈
 cd observability && docker compose up -d
 
 # Prometheus: http://localhost:9090
-# Grafana:    http://localhost:3000 (admin/admin)
-# Jaeger:     http://localhost:16686 (启用 OTLP 后可见 trace)
+# Grafana:    http://localhost:3333 (端口映射避免与 Next.js :3000 冲突)
+# Jaeger:     http://localhost:16686
 
-# 启用 OTLP 追踪导出：
-OTEL_METRICS_ENABLED=true mvn spring-boot:run
+# 详细运维指南见 docs/day1/可观测性栈使用指南.md
 ```
 
 ### 5. 订阅 SSE 进度流
@@ -329,10 +332,9 @@ deep-research:
 
 ## 项目文档
 
-- `CLAUDE.md` — 项目开发指南（架构、约定、常见任务、完整修复记录与遗留问题清单）
-- `docs/spring-ai-2-0/` — Spring AI 2.0 介绍、架构设计、最新特性与最佳实践（6 个文档）
-- `docs/optimization/Spring AI 2.0 项目优化实施方案与更新记录.md` — 8 轮优化实施完整记录（4 轮初始 + P0-P3 后续修复），含 10.7 节最终合规状态
-- `docs/optimization/sql/init_prompt_templates.sql` — Prompt 模板数据库初始化脚本（9 个模板，支持重复执行）
+- `CLAUDE.md` — 项目开发指南（架构、约定、常见任务、运维备忘）
+- `docs/day1/可观测性栈使用指南.md` — Prometheus/Grafana/Jaeger/OTel 完整运维指南（架构、排错、仪表盘导航）
+- `docs/optimization/sql/init_prompt_templates.sql` — Prompt 模板数据库初始化脚本（9 个模板，可重复执行）
 
 ## 技术决策
 
