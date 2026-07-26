@@ -187,8 +187,8 @@ groups:
       # =======================================================================
       - alert: ToolCallFailureRateHigh
         expr: |
-          sum(rate(spring_ai_tool_call_duration_seconds_count{status="error"}[10m]))
-          / (sum(rate(spring_ai_tool_call_duration_seconds_count[10m])) > 0)
+          sum(rate(spring_ai_tool_seconds_count{error!="none"}[10m]))
+          / (sum(rate(spring_ai_tool_seconds_count[10m])) > 0)
           > 0.3
         for: 5m
         labels:
@@ -197,7 +197,7 @@ groups:
         annotations:
           summary: "Spring AI 工具调用失败率 > 30%"
           description: >
-            工具={{ $labels.tool_name }} 失败率={{ $value | humanizePercentage }}
+            工具={{ $labels.spring_ai_tool_definition_name }} 失败率={{ $value | humanizePercentage }}
             @Tool 注解的工具（webSearch / localSearch）调用失败率异常。
             可能原因: Bocha API 过载、Milvus 连接断开、SearchTools 内部异常。
 
@@ -206,8 +206,8 @@ groups:
       # =======================================================================
       - alert: ChatClientErrorRateHigh
         expr: |
-          sum(rate(spring_ai_chat_client_requests_seconds_count{status!="SUCCESS"}[10m]))
-          / (sum(rate(spring_ai_chat_client_requests_seconds_count[10m])) > 0)
+          sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name="chat",error!="none"}[10m]))
+          / (sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name="chat"}[10m])) > 0)
           > 0.1
         for: 5m
         labels:
@@ -216,6 +216,6 @@ groups:
         annotations:
           summary: "Spring AI ChatClient 非成功状态率 > 10%"
           description: >
-            状态={{ $labels.status }} 比例={{ $value | humanizePercentage }}
+            error={{ $labels.error }} 比例={{ $value | humanizePercentage }}
             ChatClient 层面检测到异常调用。
             与自定义 deepresearch_llm_* 指标交叉验证，若不一致说明追踪系统可能存在问题。

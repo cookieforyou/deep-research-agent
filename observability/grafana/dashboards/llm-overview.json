@@ -233,7 +233,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Spring AI 内置 — ChatClient 调用速率 (15m, 按状态)",
+      "title": "Spring AI 内置 — ChatClient 调用速率 (15m)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
       "fieldConfig": {
         "defaults": {
@@ -243,8 +243,8 @@
       },
       "targets": [
         {
-          "expr": "sum by(status) (rate(spring_ai_chat_client_requests_seconds_count[15m]))",
-          "legendFormat": "{{status}}",
+          "expr": "sum by(error) (rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[15m]))",
+          "legendFormat": "{{error}}",
           "refId": "A"
         }
       ]
@@ -252,7 +252,7 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Spring AI 内置 — Token 消耗速率 (15m, 按类型)",
+      "title": "Spring AI 内置 — Token 消耗速率 (15m)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
       "fieldConfig": {
         "defaults": {
@@ -262,8 +262,8 @@
       },
       "targets": [
         {
-          "expr": "sum by(token_type) (rate(spring_ai_chat_model_token_usage_total[15m]))",
-          "legendFormat": "{{token_type}}",
+          "expr": "sum by(gen_ai_token_type) (rate(gen_ai_client_token_usage_total{gen_ai_operation_name=\"chat\"}[15m]))",
+          "legendFormat": "{{gen_ai_token_type}}",
           "refId": "A"
         }
       ]
