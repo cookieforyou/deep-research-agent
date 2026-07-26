@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  *   <li>{@code deepresearch.llm.latency} — 调用延迟（毫秒）</li>
  * </ul>
  *
- * <h3>TODO: 集成</h3>
+ * <h3>集成</h3>
  * 需要在 ChatClient 配置中添加自定义 Advisor，
  * 在每次 {@code chatClient.call()} 后调用 {@code track()}.
  */

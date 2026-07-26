@@ -118,14 +118,27 @@
     {
       "id": 5,
       "type": "piechart",
-      "title": "Agent 调用次数占比 (15m)",
+      "title": "Agent 调用次数占比",
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 },
       "fieldConfig": {
         "defaults": { "unit": "short" }
       },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": ["lastNotNull"]
+        },
+        "displayLabels": ["percent"],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": ["value", "percent"]
+        },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
       "targets": [
         {
-          "expr": "sum by(agent) (increase(deepresearch_llm_calls_total[15m]))",
+          "expr": "sum by(agent) (increase(deepresearch_llm_calls_total[$__range]))",
           "legendFormat": "{{agent}}",
           "refId": "A"
         }
@@ -182,7 +195,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Token 使用分布 — P50/P95 (24h, 按 Agent)",
+      "title": "Token 总消耗 (24h, 按 Agent)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
       "fieldConfig": {
         "defaults": {
@@ -201,7 +214,7 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "每次调用平均 Token 数 (15m)",
+      "title": "每次调用平均 Token 数",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
       "fieldConfig": {
         "defaults": {
@@ -211,7 +224,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_input_total[15m]) + rate(deepresearch_llm_tokens_output_total[15m])) / sum by(agent) (rate(deepresearch_llm_calls_total[15m]))",
+          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_input_total[$__range]) + rate(deepresearch_llm_tokens_output_total[$__range])) / sum by(agent) (rate(deepresearch_llm_calls_total[$__range]))",
           "legendFormat": "{{agent}}",
           "refId": "A"
         }
