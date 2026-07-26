@@ -29,7 +29,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Token 消耗趋势 (15m rate)",
+      "title": "Token 消耗趋势 (5m rate)",
       "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -39,12 +39,12 @@
       },
       "targets": [
         {
-          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_input_total[15m]))",
+          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_input_total[5m]))",
           "legendFormat": "{{agent}} — input",
           "refId": "A"
         },
         {
-          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_output_total[15m]))",
+          "expr": "sum by(agent) (rate(deepresearch_llm_tokens_output_total[5m]))",
           "legendFormat": "{{agent}} — output",
           "refId": "B"
         }
@@ -53,7 +53,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "成本趋势 (USD, 15m rate)",
+      "title": "成本趋势 (USD, 5m rate)",
       "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -63,7 +63,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(agent, tier) (rate(deepresearch_llm_cost_estimated_total[15m]) / 1000000)",
+          "expr": "sum by(agent, tier) (rate(deepresearch_llm_cost_estimated_total[5m]) / 1000000)",
           "legendFormat": "{{agent}} ({{tier}})",
           "refId": "A"
         }
@@ -72,7 +72,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "LLM 调用延迟 — P50 / P95 / P99",
+      "title": "LLM 调用延迟 — P50 / P95 / P99 (5m rate)",
       "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 },
       "fieldConfig": {
         "defaults": {
@@ -82,17 +82,17 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.50, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[5m])))",
           "legendFormat": "P50 — {{agent}} ({{tier}})",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[5m])))",
           "legendFormat": "P95 — {{agent}} ({{tier}})",
           "refId": "B"
         },
         {
-          "expr": "histogram_quantile(0.99, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.99, sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[5m])))",
           "legendFormat": "P99 — {{agent}} ({{tier}})",
           "refId": "C"
         }
@@ -108,7 +108,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[15m]))",
+          "expr": "sum by(le, agent, tier) (rate(deepresearch_llm_latency_seconds_bucket[5m]))",
           "legendFormat": "{{agent}} ({{tier}})",
           "format": "heatmap",
           "refId": "A"
@@ -147,14 +147,14 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "模型降级次数 (1h)",
+      "title": "模型降级次数",
       "gridPos": { "h": 8, "w": 4, "x": 8, "y": 20 },
       "fieldConfig": {
         "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "#EAB308", "value": 1 }, { "color": "red", "value": 5 }] } }
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_llm_fallback_total[1h]))",
+          "expr": "sum(increase(deepresearch_llm_fallback_total[$__range]))",
           "legendFormat": "降级次数",
           "refId": "A"
         }
@@ -163,14 +163,14 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "累计 Token 消耗 (24h)",
+      "title": "累计 Token 消耗",
       "gridPos": { "h": 8, "w": 4, "x": 12, "y": 20 },
       "fieldConfig": {
         "defaults": { "unit": "short" }
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_llm_tokens_input_total[24h])) + sum(increase(deepresearch_llm_tokens_output_total[24h]))",
+          "expr": "sum(increase(deepresearch_llm_tokens_input_total[$__range])) + sum(increase(deepresearch_llm_tokens_output_total[$__range]))",
           "legendFormat": "Tokens",
           "refId": "A"
         }
@@ -179,14 +179,14 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "累计成本 (24h, USD)",
+      "title": "累计成本 (USD)",
       "gridPos": { "h": 8, "w": 4, "x": 16, "y": 20 },
       "fieldConfig": {
         "defaults": { "unit": "USD" }
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_llm_cost_estimated_total[24h])) / 1000000",
+          "expr": "sum(increase(deepresearch_llm_cost_estimated_total[$__range])) / 1000000",
           "legendFormat": "Cost",
           "refId": "A"
         }
@@ -195,7 +195,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Token 总消耗 (24h, 按 Agent)",
+      "title": "Token 总消耗 (按 Agent)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
       "fieldConfig": {
         "defaults": {
@@ -205,7 +205,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(agent) (increase(deepresearch_llm_tokens_input_total[24h])) + sum by(agent) (increase(deepresearch_llm_tokens_output_total[24h]))",
+          "expr": "sum by(agent) (increase(deepresearch_llm_tokens_input_total[$__range])) + sum by(agent) (increase(deepresearch_llm_tokens_output_total[$__range]))",
           "legendFormat": "{{agent}}",
           "refId": "A"
         }
@@ -233,7 +233,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Spring AI 内置 — ChatClient 调用速率 (15m)",
+      "title": "Spring AI 内置 — ChatClient 调用速率 (5m rate)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
       "fieldConfig": {
         "defaults": {
@@ -243,7 +243,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(error) (rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[15m]))",
+          "expr": "sum by(error) (rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[5m]))",
           "legendFormat": "{{error}}",
           "refId": "A"
         }
@@ -252,7 +252,7 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Spring AI 内置 — Token 消耗速率 (15m)",
+      "title": "Spring AI 内置 — Token 消耗速率 (5m rate)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
       "fieldConfig": {
         "defaults": {
@@ -262,7 +262,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(gen_ai_token_type) (rate(gen_ai_client_token_usage_total{gen_ai_operation_name=\"chat\"}[15m]))",
+          "expr": "sum by(gen_ai_token_type) (rate(gen_ai_client_token_usage_total{gen_ai_operation_name=\"chat\"}[5m]))",
           "legendFormat": "{{gen_ai_token_type}}",
           "refId": "A"
         }

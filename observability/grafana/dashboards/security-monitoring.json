@@ -45,14 +45,14 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "PII 脱敏总数 (24h)",
+      "title": "PII 脱敏总数",
       "gridPos": { "h": 8, "w": 4, "x": 12, "y": 0 },
       "fieldConfig": {
         "defaults": { "unit": "short" }
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_security_pii_masked_total[24h]))",
+          "expr": "sum(increase(deepresearch_security_pii_masked_total[$__range]))",
           "refId": "A"
         }
       ]
@@ -60,7 +60,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "PII 脱敏分布 (24h, 按类型)",
+      "title": "PII 脱敏分布 (按类型)",
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -70,7 +70,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(type) (increase(deepresearch_security_pii_masked_total[24h]))",
+          "expr": "sum by(type) (increase(deepresearch_security_pii_masked_total[$__range]))",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -79,7 +79,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Prompt 注入检测速率 (5m, 按模式)",
+      "title": "Prompt 注入检测速率 (5m rate, 按模式)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "fieldConfig": {
         "defaults": {
@@ -98,7 +98,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "注入检测总数 (24h)",
+      "title": "注入检测总数",
       "gridPos": { "h": 8, "w": 4, "x": 12, "y": 8 },
       "fieldConfig": {
         "defaults": {
@@ -108,7 +108,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(deepresearch_security_injection_detected_total[24h]))",
+          "expr": "sum(increase(deepresearch_security_injection_detected_total[$__range]))",
           "refId": "A"
         }
       ]
@@ -116,7 +116,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "注入检测类型分布 (24h)",
+      "title": "注入检测类型分布",
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
       "fieldConfig": {
         "defaults": {
@@ -126,7 +126,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(pattern) (increase(deepresearch_security_injection_detected_total[24h]))",
+          "expr": "sum by(pattern) (increase(deepresearch_security_injection_detected_total[$__range]))",
           "legendFormat": "{{pattern}}",
           "refId": "A"
         }
@@ -219,7 +219,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "搜索降级趋势 (按 from→to)",
+      "title": "搜索降级趋势 (5m rate, 按 from→to)",
       "gridPos": { "h": 8, "w": 6, "x": 18, "y": 24 },
       "fieldConfig": {
         "defaults": {

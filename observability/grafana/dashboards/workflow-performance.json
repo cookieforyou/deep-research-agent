@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "bargauge",
-      "title": "工作流节点耗时 P95 (15m)",
+      "title": "工作流节点耗时 P95 (5m rate)",
       "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -37,7 +37,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[5m])))",
           "legendFormat": "{{node}}",
           "refId": "A"
         }
@@ -46,7 +46,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "节点耗时趋势 (P50/P95)",
+      "title": "节点耗时趋势 — P50 / P95 (5m rate)",
       "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -56,12 +56,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.50, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[5m])))",
           "legendFormat": "P50 — {{node}}",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by(le, node) (rate(deepresearch_workflow_node_duration_seconds_bucket[5m])))",
           "legendFormat": "P95 — {{node}}",
           "refId": "B"
         }
@@ -89,7 +89,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "工作流成功率 (1h)",
+      "title": "工作流成功率 (1h rate)",
       "gridPos": { "h": 8, "w": 4, "x": 8, "y": 10 },
       "fieldConfig": {
         "defaults": {
@@ -107,7 +107,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "搜索延迟 P95 (按引擎)",
+      "title": "搜索延迟 P95 (5m rate, 按引擎)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
       "fieldConfig": {
         "defaults": {
@@ -117,7 +117,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by(le, engine) (rate(deepresearch_search_latency_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by(le, engine) (rate(deepresearch_search_latency_seconds_bucket[5m])))",
           "legendFormat": "{{engine}}",
           "refId": "A"
         }
@@ -126,7 +126,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "搜索结果数 (15m rate)",
+      "title": "搜索结果数 (5m rate)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
       "fieldConfig": {
         "defaults": {
@@ -136,7 +136,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(engine) (rate(deepresearch_search_results_total[15m]))",
+          "expr": "sum by(engine) (rate(deepresearch_search_results_total[5m]))",
           "legendFormat": "{{engine}}",
           "refId": "A"
         }
@@ -145,7 +145,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "缓存命中率 (10m avg)",
+      "title": "缓存命中率 (5m rate)",
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 26 },
       "fieldConfig": {
         "defaults": {
@@ -158,7 +158,7 @@
       },
       "targets": [
         {
-          "expr": "(sum(rate(deepresearch_cache_access_total{result=\"hit\"}[15m])) / (sum(rate(deepresearch_cache_access_total[15m])) > 0)) * 100",
+          "expr": "(sum(rate(deepresearch_cache_access_total{result=\"hit\"}[5m])) / (sum(rate(deepresearch_cache_access_total[5m])) > 0)) * 100",
           "legendFormat": "命中率",
           "refId": "A"
         }
@@ -167,7 +167,7 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "搜索降级率 (10m)",
+      "title": "搜索降级率 (5m rate)",
       "gridPos": { "h": 8, "w": 4, "x": 8, "y": 26 },
       "fieldConfig": {
         "defaults": {
@@ -177,7 +177,7 @@
       },
       "targets": [
         {
-          "expr": "(sum(rate(deepresearch_search_fallback_total[15m])) / (sum(rate(deepresearch_search_calls_total[15m])) > 0)) * 100",
+          "expr": "(sum(rate(deepresearch_search_fallback_total[5m])) / (sum(rate(deepresearch_search_calls_total[5m])) > 0)) * 100",
           "refId": "A"
         }
       ]
@@ -185,7 +185,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "缓存访问趋势 (hit vs miss)",
+      "title": "缓存访问趋势 (5m rate, hit vs miss)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 26 },
       "fieldConfig": {
         "defaults": {
@@ -195,7 +195,7 @@
       },
       "targets": [
         {
-          "expr": "sum by(result) (rate(deepresearch_cache_access_total[15m]))",
+          "expr": "sum by(result) (rate(deepresearch_cache_access_total[5m]))",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -204,7 +204,7 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Spring AI 内置 — 工具调用耗时 (15m, 按工具)",
+      "title": "Spring AI 内置 — 工具调用耗时 (5m rate, 按工具)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 34 },
       "fieldConfig": {
         "defaults": {
@@ -214,12 +214,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum by(le, spring_ai_tool_definition_name) (rate(spring_ai_tool_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.50, sum by(le, spring_ai_tool_definition_name) (rate(spring_ai_tool_seconds_bucket[5m])))",
           "legendFormat": "P50 — {{spring_ai_tool_definition_name}}",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by(le, spring_ai_tool_definition_name) (rate(spring_ai_tool_seconds_bucket[15m])))",
+          "expr": "histogram_quantile(0.95, sum by(le, spring_ai_tool_definition_name) (rate(spring_ai_tool_seconds_bucket[5m])))",
           "legendFormat": "P95 — {{spring_ai_tool_definition_name}}",
           "refId": "B"
         }
@@ -228,7 +228,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Spring AI 内置 — 向量检索耗时 (15m)",
+      "title": "Spring AI 内置 — 向量检索耗时 (5m rate)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 34 },
       "fieldConfig": {
         "defaults": {
@@ -238,17 +238,17 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, rate(db_vector_client_operation_seconds_bucket[15m]))",
+          "expr": "histogram_quantile(0.50, rate(db_vector_client_operation_seconds_bucket[5m]))",
           "legendFormat": "P50 — 向量检索",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, rate(db_vector_client_operation_seconds_bucket[15m]))",
+          "expr": "histogram_quantile(0.95, rate(db_vector_client_operation_seconds_bucket[5m]))",
           "legendFormat": "P95 — 向量检索",
           "refId": "B"
         },
         {
-          "expr": "rate(db_vector_client_operation_seconds_count[15m])",
+          "expr": "rate(db_vector_client_operation_seconds_count[5m])",
           "legendFormat": "调用速率 (req/s)",
           "refId": "C"
         }
